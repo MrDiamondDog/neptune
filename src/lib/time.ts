@@ -1,5 +1,10 @@
 import "temporal-polyfill/global";
 
+export type TimeBlock = {
+	type: "work" | "break",
+	mins: number,
+};
+
 export const months = [
 	"",
 	"Jan",

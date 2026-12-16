@@ -17,29 +17,30 @@ import Task from "@/components/tasks/Task";
 import { Task as TaskType } from "@/db/types";
 import { throwToast } from "@/lib/errors";
 import { sortTasks } from "@/lib/tasks";
-import { prettyDuration } from "@/lib/time";
+import { prettyDuration, TimeBlock } from "@/lib/time";
 
-export default function StartPomodoroPage() {
+export default function StartTimerPage() {
 	const searchParams = useSearchParams();
 
 	const { tasks: tasksList } = useApp();
 
-	const workTime = parseFloat(searchParams.get("w") ?? "NaN") * 60;
-	const shortBreak = parseFloat(searchParams.get("s") ?? "NaN") * 60;
-	const longBreak = parseFloat(searchParams.get("l") ?? "NaN") * 60;
-	const focusTasks = (searchParams.get("f") ?? "").split(",");
+	const focusTasks = (searchParams.get("tasks") ?? "").split(",");
+	const timeBlocks: TimeBlock[] = JSON.parse(searchParams.get("blocks") ?? "[]");
 
 	const tasks = focusTasks.map(t => tasksList.find(l => l.id === t)).filter(Boolean) as TaskType[];
 
 	const [active, setActive] = useState(true);
 	const [timerVisible, setTimerVisible] = useState(true);
-	const [start, setStart] = useState(new Date());
-	const [initialTime, setInitialTime] = useState(workTime);
-	const [timeLeft, setTimeLeft] = useState(workTime);
+
+	const [blockIndex, setBlockIndex] = useState(0);
+	const [initialTime, setInitialTime] = useState(timeBlocks[blockIndex].mins * 60);
+	const [timeLeft, setTimeLeft] = useState(timeBlocks[blockIndex].mins * 60);
+
 	const [secondsElapsed, setSecondsElapsed] = useState(0);
+	const [start, setStart] = useState(new Date());
+
 	const [confirmation, setConfirmation] = useState(false);
-	const [nextBreak, setNextBreak] = useState<"short" | "long">("short");
-	const [state, setState] = useState<"work" | "break" | "complete">("work");
+	const [state, setState] = useState<"work" | "break" | "complete">(timeBlocks[0].type);
 
 	const interval = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -53,26 +54,18 @@ export default function StartPomodoroPage() {
 			new Notification(text, { icon: "/neptune.png" });
 	}
 
-	function startBreak() {
-		setTimeLeft(nextBreak === "short" ? shortBreak : longBreak);
-		setInitialTime(nextBreak === "short" ? shortBreak : longBreak);
-		setNextBreak(nextBreak === "short" ? "long" : "short");
-		setState("break");
-		notif("Time for a break!");
-	}
-
-	function startWork() {
-		setTimeLeft(workTime);
-		setInitialTime(workTime);
-		setState("work");
-		notif("Your break is over!");
-	}
-
 	function nextTimer() {
-		if (state === "work")
-			startBreak();
+		const nextBlockIndex = (blockIndex + 1) % timeBlocks.length;
+		const nextBlock = timeBlocks[nextBlockIndex];
+
+		setBlockIndex(nextBlockIndex);
+		setInitialTime(nextBlock.mins * 60);
+		setTimeLeft(nextBlock.mins * 60);
+		setState(nextBlock.type);
+		if (nextBlock.type === "work")
+			notif("Time to work!");
 		else
-			startWork();
+			notif("Time for a break!");
 	}
 
 	function finish() {
@@ -80,7 +73,7 @@ export default function StartPomodoroPage() {
 		setState("complete");
 		setActive(false);
 		createStudySession({
-			type: "pomodoro",
+			type: "timer",
 			date: start.getTime(),
 			secondsElapsed
 		}).catch(e => throwToast("Could not create study session.", e));
@@ -154,7 +147,7 @@ export default function StartPomodoroPage() {
 				</div>
 			</div>
 			<ModalFooter>
-				<a href="/app/study/pomodoro"><Button look={ButtonLooks.SECONDARY2}>Cancel</Button></a>
+				<a href="/app/study/timer"><Button look={ButtonLooks.SECONDARY2}>Cancel</Button></a>
 				<Popover open={confirmation} onOpenChange={setConfirmation}>
 					<PopoverAnchor asChild>
 						<Button

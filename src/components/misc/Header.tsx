@@ -33,7 +33,7 @@ export default function Header() {
 					<Button className="w-fit! py-2" look={ButtonLooks.SECONDARY}><BookOpenText /></Button>
 				</DropdownTrigger>
 				<DropdownContent className="*:flex *:gap-2 *:items-center">
-					<DropdownItem onClick={() => router.push("/app/study/pomodoro")}><ClockIcon size={18} /> Pomodoro</DropdownItem>
+					<DropdownItem onClick={() => router.push("/app/study/timer")}><ClockIcon size={18} /> Timer</DropdownItem>
 					<DropdownItem onClick={() => router.push("/app/study/flashcards")}><StickyNoteCheck size={18} /> Flashcards</DropdownItem>
 					{/* <DropdownItem onClick={() => router.push("/app/study/quiz")}><FileCheck size={18} /> Quiz</DropdownItem>*/}
 				</DropdownContent>

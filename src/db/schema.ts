@@ -110,7 +110,7 @@ export const studySessionsTable = sqliteTable("studySessions", {
 	...id,
 	userId: text("userId").references(() => usersTable.id, { onDelete: "cascade" }).notNull(),
 
-	type: text("type", { enum: ["pomodoro", "flashcards", "quiz"] }).notNull(),
+	type: text("type", { enum: ["timer", "pomodoro", "flashcards", "quiz"] }).notNull(),
 	date: integer("date").notNull(),
 	secondsElapsed: integer("secondsElapsed").notNull()
 });
