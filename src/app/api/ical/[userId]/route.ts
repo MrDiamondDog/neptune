@@ -12,7 +12,7 @@ import { epochToTemporal, rruleDaysOfWeek, sortDaysOfWeek } from "@/lib/time";
  */
 export async function GET(req: NextRequest, ctx: RouteContext<"/api/ical/[userId]">) {
 	const params = await ctx.params;
-	const userId = params.userId.replace(".ics", "");
+	const userId = params.userId.replace(/(\.ics)|(\.ical)|(\.ifb)|(\.icalendar)/i, "");
 
 	const user = (await db.select().from(usersTable).where(eq(usersTable.id, userId)))[0];
 
@@ -25,7 +25,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/ical/[userId
 
 	const calendar = ical({
 		name: "Neptune",
-		timezone: "Etc/Utc"
+		timezone: user.timezone
 	});
 
 	meetings.forEach(meeting => {
@@ -81,5 +81,6 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/ical/[userId
 		});
 	});
 
-	return new NextResponse(calendar.toString());
+	// Apple calendar freaks out when you have the timezone specified for EXDATEs... this is the best ur gonna get
+	return new NextResponse(calendar.toString().replaceAll("EXDATE;TZID=America/Denver", "EXDATE"));
 }
